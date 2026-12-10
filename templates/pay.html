@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phantom 支付</title>
+  <link rel="stylesheet" href="/static/style.css?v=20261210a&sharecode={{ sharecode }}">
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #080b11; color: #e8edf7; font-family: system-ui, sans-serif; padding: 20px; box-sizing: border-box; }
+    .pay-page { width: min(460px, 100%); background: #111725; border: 1px solid #263047; border-radius: 18px; padding: 26px 22px; box-sizing: border-box; }
+    .pay-page h1 { margin: 0 0 8px; font-size: 23px; text-align: center; }
+    .pay-page .sub { color: #94a3b8; font-size: 13px; text-align: center; margin-bottom: 20px; }
+    .pay-page .pay-network-note { margin-bottom: 14px; }
+    .pay-page .pay-addr-box { margin-top: 8px; }
+    .pay-page .pay-actions { margin-top: 18px; }
+    .pay-page .pay-btn-primary, .pay-page .pay-btn-ghost { width: 100%; }
+    .pay-page .pay-note { margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <main class="pay-page">
+    <h1 data-i18n="Phantom 支付">Phantom 支付</h1>
+    <div class="sub">Solana · USDT</div>
+    <div class="pay-network-note" data-i18n="支付需要能访问 Solana 网络。如无法打开钱包或付款失败，请检查网络连接 / VPN 后重试。">支付需要能访问 Solana 网络。如无法打开钱包或付款失败，请检查网络连接 / VPN 后重试。</div>
+    <div class="pm-steps" data-i18n="请在 Phantom 内手动转账：复制下方收款地址，在 Phantom 中选择 USDT（Solana）并发送 100 USDT。不要切换至其他钱包。">请在 Phantom 内手动转账：复制下方收款地址，在 Phantom 中选择 USDT（Solana）并发送 100 USDT。不要切换至其他钱包。</div>
+    <div class="pay-card">
+      <div class="pay-row"><span class="pay-label" data-i18n="支付网络">支付网络</span><span class="pay-val">Solana (SOL)</span></div>
+      <div class="pay-row"><span class="pay-label" data-i18n="应付金额">应付金额</span><span class="pay-val pay-amount"><b>{{ amount }}</b> USDT</span></div>
+      <div class="pay-row pay-addr-row"><span class="pay-label" data-i18n="收款地址">收款地址</span><div class="pay-addr-box"><code id="payAddress">{{ address }}</code><button class="pay-copy" id="payCopyBtn" data-i18n="复制">复制</button></div></div>
+    </div>
+    <div class="pay-actions">
+      <button class="pay-btn-primary" id="copyAddressPrimary" data-i18n="复制收款地址">复制收款地址</button>
+    </div>
+    <div class="pay-note" data-i18n="付款后请返回原页面，点击「我已支付，立即核验」。">付款后请返回原页面，点击「我已支付，立即核验」。</div>
+  </main>
+  <script src="/static/i18n.js?v=20261210a&sharecode={{ sharecode }}"></script>
+  <script>
+    (function () {
+      var lang = {{ lang|tojson }};
+      try { localStorage.setItem('binance_monitor_lang_v1', lang); } catch (e) {}
+      if (window.I18N) I18N.init(null);
+      function copy(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+        var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+      }
+      document.getElementById('payCopyBtn').addEventListener('click', function () {
+        copy(document.getElementById('payAddress').textContent.trim());
+        this.textContent = window.I18N ? I18N.t('已复制') : '已复制';
+      });
+      document.getElementById('copyAddressPrimary').addEventListener('click', function () {
+        copy(document.getElementById('payAddress').textContent.trim());
+        this.textContent = window.I18N ? I18N.t('已复制') : '已复制';
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+flask>=3.0,<4
+requests>=2.31,<3
+websocket-client>=1.6,<2
+pycryptodome>=3.19,<4

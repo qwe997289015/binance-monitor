@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pyo
+access_state.json
+access_state.json.tmp
+.env
+*.log
+.DS_Store

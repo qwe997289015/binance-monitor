@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>加密货币主力建仓与出货监控 · Binance 公开数据</title>
+<link rel="stylesheet" href="/static/style.css?v=20261210c9" />
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">B</div>
+      <div>
+        <div class="brand-title">加密货币主力建仓与出货监控 <span class="brand-tag">综合行情</span></div>
+        <div class="brand-sub">BINANCE SPOT + USDT-M · 只读监控</div>
+      </div>
+    </div>
+    <div class="top-status">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">连接中…</span>
+      <span class="sep"></span>
+      <span>更新于 <b id="lastUpdate">--:--:--</b></span>
+      <span class="sep"></span>
+      <span>下次刷新 <b id="countdown">--</b>s</span>
+      <span class="sep"></span>
+      <span class="trial-chip" id="trialChip">免费试用 <b id="trialCountdown">1:00:00</b></span>
+      <span class="sep"></span>
+      <label class="lang-select-wrap" title="Language / 语言">
+        <svg class="lang-globe" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"/></svg>
+        <select id="langSelect" aria-label="Language"></select>
+      </label>
+    </div>
+  </header>
+
+  <section class="stats" id="stats">
+    <div class="stat-card stat-link" id="statTopCard" tabindex="0" title="点开看这个币的 K 线">
+      <div class="stat-label">涨幅榜首<span class="stat-go">›</span></div>
+      <div class="stat-value small" id="statTop">--</div>
+      <div class="stat-foot" id="statTopChg">--</div>
+    </div>
+    <div class="stat-card"><div class="stat-label">监控币种</div><div class="stat-value" id="statTotal">--</div><div class="stat-foot" id="statScopeFoot">U 本位合约</div></div>
+    <div class="stat-card"><div class="stat-label">上涨 / 下跌</div><div class="stat-value"><span class="up" id="statUp">--</span><span class="slash">/</span><span class="down" id="statDown">--</span></div><div class="stat-foot">今日 · 0点起</div></div>
+    <div class="stat-card"><div class="stat-label">平均今日涨跌</div><div class="stat-value" id="statAvg">--</div><div class="stat-foot">全部监控币种</div></div>
+    <div class="stat-card"><div class="stat-label">24h 总成交额</div><div class="stat-value" id="statVol">--</div><div class="stat-foot">折合 USDT</div></div>
+  </section>
+
+  <!-- 主流币独立监控：BTC / ETH / SOL 使用单独的阈值与资金流判断 -->
+  <section class="majors" id="majorsPanel">
+    <div class="majors-head">
+      <b>主流币独立监控</b>
+      <span>BTC · ETH · SOL</span>
+    </div>
+    <div class="majors-grid" id="majorsGrid">
+      <div class="major-card loading-card"><span>正在分析 BTC / ETH / SOL…</span></div>
+    </div>
+  </section>
+
+  <div class="view-tabs">
+    <button class="view-tab active" data-view="market"><i class="tab-emoji">📊</i>行情列表</button>
+    <button class="view-tab" data-view="alerts"><i class="tab-emoji">🚨</i>异动 &amp; 风险预警</button>
+    <button class="view-tab" data-view="accum">
+      <svg class="tab-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20c0-5 3-9 8-11-.5 7-4 11-8 11z"/><path d="M12 20c-2-5-5-8-9-9 0 6 4 9 9 9z"/></svg>建仓观察
+      <span class="tab-count" id="accumTabBadge" hidden>0</span>
+    </button>
+    <button class="view-tab" data-view="holdings"><i class="tab-emoji">💼</i>我的持仓</button>
+  </div>
+
+  <section class="toolbar" id="marketToolbar">
+    <div class="tool-left">
+      <div class="seg" id="scopeSeg" title="币安全部 USDT 交易对，可按市场分开看">
+        <button class="seg-btn" data-scope="all" title="合约 + 纯现货，币安全部 USDT 交易对">全部</button>
+        <button class="seg-btn active" data-scope="futures" title="有 USDT 永续合约的币">合约</button>
+        <button class="seg-btn" data-scope="spot" title="没有永续合约、只能在现货交易的币">现货</button>
+      </div>
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+        <input type="text" id="searchInput" placeholder="搜索币种，如 ETH / SOL" autocomplete="off" />
+      </div>
+      <select id="sortSelect">
+        <option value="vol">成交额 ↓</option>
+        <option value="changeDesc">涨幅 ↓</option>
+        <option value="changeAsc">跌幅 ↑</option>
+        <option value="price">价格 ↓</option>
+        <option value="priceAsc">价格 ↑</option>
+        <option value="name">名称 A-Z</option>
+      </select>
+    </div>
+    <div class="tool-right">
+      <div class="seg" id="filterSeg">
+        <button class="seg-btn active" data-filter="all">不限</button>
+        <button class="seg-btn" data-filter="up">上涨</button>
+        <button class="seg-btn" data-filter="down">下跌</button>
+      </div>
+      <select id="intervalSelect" title="自动刷新间隔">
+        <option value="10">10 秒</option>
+        <option value="15" selected>15 秒</option>
+        <option value="30">30 秒</option>
+        <option value="60">60 秒</option>
+      </select>
+      <button class="btn-refresh" id="refreshBtn">↻ 刷新</button>
+    </div>
+  </section>
+
+  <section class="table-wrap" id="marketTableWrap">
+    <table class="market-table">
+      <thead>
+        <tr>
+          <th class="col-rank">#</th>
+          <th class="col-sym">币种</th>
+          <th class="num"><button type="button" class="th-sort" data-sort="price" title="按最新价排序">最新价 <span class="th-unit">(USDT)</span><i class="sort-ar">⇅</i></button></th>
+          <th class="num" title="以北京时间每天 00:00 价格为基准"><button type="button" class="th-sort" data-sort="change" title="按今日涨跌排序">今日涨跌 <span class="th-note">0点起</span><i class="sort-ar">⇅</i></button></th>
+          <th class="num">24h 成交额</th>
+          <th class="num col-flow" title="近 15 分钟主动买入 USDT 减去主动卖出 USDT 的差额"><span class="th-pfx">15m </span>净流入<span class="th-win" id="flowWinLabel">--</span></th>
+          <th class="num">24h 最高</th>
+          <th class="num">24h 最低</th>
+          <th class="col-range">24h 区间</th>
+          <th class="col-act">操作</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr><td colspan="9" class="loading">正在加载行情数据…</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 预警面板 -->
+  <section class="alert-panel" id="alertPanel" style="display:none">
+    <div class="alert-toolbar">
+      <div class="alert-tabs">
+        <button class="alert-tab active" data-alert="distribution">⚠️ 出货风险 <span class="badge" id="distBadge">0</span></button>
+        <button class="alert-tab" data-alert="pump">🚀 拉升异动 <span class="badge" id="pumpBadge">0</span></button>
+      </div>
+      <div class="alert-meta">
+        <select id="alertSortSelect" title="排序方式">
+          <option value="vol">成交额 ↓</option>
+          <option value="changeDesc">涨幅 ↓</option>
+          <option value="changeAsc">跌幅 ↑</option>
+          <option value="price">价格 ↓</option>
+          <option value="name">名称 A-Z</option>
+        </select>
+        <span id="alertMeta">扫描中…</span>
+        <button class="btn-refresh" id="alertRefreshBtn">↻ 重新扫描</button>
+      </div>
+    </div>
+    <div class="alert-disclaimer" id="alertNote">
+      <div class="ad-head" id="adHead">
+        <b>短线操作提示</b><span>只对应 15 分钟 ~ 1 小时的短周期，不能当建仓依据</span>
+        <i class="ad-arrow">▾</i>
+      </div>
+      <div class="ad-body">
+        <div class="ad-rules">
+          <div class="ad-rule"><b>15m</b><span>看最近 1 根 15 分钟 K 线：涨幅 ≥3% 且量比 ≥1.5</span></div>
+          <div class="ad-rule"><b>1h</b><span>看最近 4 根 15 分钟 K 线合计：涨幅 ≥5% 且均量 ≥1.3</span></div>
+        </div>
+        <div class="ad-foot">同类信号历史上 24 小时上涨概率约 37%（599 次样本），六成以上会回落；出货风险为量价背离提示，不是卖出指令。数据来自币安公开 K 线，不构成投资建议。</div>
+      </div>
+    </div>
+    <div class="alert-list" id="alertList">
+      <div class="loading">正在扫描全部币种…</div>
+    </div>
+  </section>
+
+  <!-- 我的持仓 -->
+  <section class="holdings-panel" id="holdingsPanel" style="display:none">
+    <div class="holdings-add">
+      <div class="holdings-add-title"><span class="hat-plus">+</span>添加持仓</div>
+      <div class="holdings-form">
+        <div class="form-field">
+          <label>币种</label>
+          <input type="text" id="hSymbol" placeholder="如 ETH / SOL" autocomplete="off" />
+        </div>
+        <div class="form-field">
+          <label>开仓价 (USDT)</label>
+          <input type="number" id="hEntry" placeholder="0.00" step="any" min="0" />
+        </div>
+        <div class="form-field">
+          <label>爆仓/止损价 (USDT)</label>
+          <input type="number" id="hStop" placeholder="0.00" step="any" min="0" />
+        </div>
+        <button class="btn-add" id="hAddBtn">添加</button>
+      </div>
+      <div class="holdings-hint">数据仅保存在你自己的浏览器本地，不会上传。爆仓价用于计算距离风险线的距离。</div>
+    </div>
+
+    <div class="holdings-toolbar">
+      <span id="holdingsMeta">共 0 个持仓</span>
+      <button class="btn-refresh" id="holdingsRefreshBtn">↻ 刷新预警</button>
+    </div>
+
+    <div class="holdings-table-wrap">
+      <table class="holdings-table">
+        <thead>
+          <tr>
+            <th>币种</th>
+            <th class="num">开仓价</th>
+            <th class="num">现价</th>
+            <th class="num">盈亏</th>
+            <th class="num">爆仓价</th>
+            <th class="num">距爆仓</th>
+            <th>出货预警</th>
+            <th class="col-act">操作</th>
+          </tr>
+        </thead>
+        <tbody id="holdingsBody">
+          <tr><td colspan="8" class="loading">暂无持仓，请在上方添加</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="alert-disclaimer" style="margin-top:12px;border-radius:8px;border:1px solid var(--border)">
+      出货预警基于公开 K 线的量价形态识别，仅供参考，不构成投资建议。爆仓价为你自行设置的止损参考线，实际爆仓以交易所规则为准。
+    </div>
+  </section>
+
+  <!-- 建仓观察 -->
+  <section class="alert-panel accum-panel" id="accumPanel" style="display:none">
+    <div class="alert-toolbar">
+      <div class="alert-tabs" id="accumTabs">
+        <button class="alert-tab active" data-acc="all" type="button">全部 <span class="badge" id="accAllBadge">0</span></button>
+        <button class="alert-tab" data-acc="candidate" type="button">候选 <span class="badge" id="accCandBadge">0</span></button>
+        <button class="alert-tab" data-acc="watch" type="button">观察 <span class="badge" id="accWatchBadge">0</span></button>
+        <button class="alert-tab" data-acc="expired" type="button">已失效 <span class="badge" id="accDeadBadge">0</span></button>
+      </div>
+      <div class="alert-meta">
+        <span id="accumMeta">扫描中…</span>
+        <button class="acc-toggle" id="accAlertToggle" type="button" aria-pressed="false"
+                title="建仓候选 / 结构失效时是否弹窗提醒（只在本机生效）"><i></i><span>弹窗</span></button>
+        <button class="btn-refresh" id="accumRefreshBtn" type="button">↻ 重新扫描</button>
+      </div>
+    </div>
+    <div class="alert-list" id="accumList">
+      <div class="loading">正在扫描建仓结构…</div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span>数据源：Binance 公开行情 API</span>
+    <span>共 <b id="footerCount">0</b> 个币种 · 仅展示币安当前可交易币种</span>
+  </footer>
+</div>
+
+<div class="drawer-mask" id="drawerMask"></div>
+
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div>
+      <div class="drawer-title" id="drawerTitle">--</div>
+      <div class="drawer-sub" id="drawerSub">--</div>
+    </div>
+    <button class="drawer-close" id="drawerClose">✕</button>
+  </div>
+  <div class="drawer-price">
+    <div class="dp-main" id="drawerPrice">--</div>
+    <div class="dp-chg" id="drawerChange">--</div>
+  </div>
+  <div class="drawer-tabs" id="drawerTabs">
+    <button class="drawer-tab active" data-mode="chart" type="button">K线图</button>
+    <button class="drawer-tab" data-mode="heatmap" type="button">清算热力图</button>
+  </div>
+  <div class="heatmap-note" id="heatmapNote">
+    上=空单爆仓区 · 下=多单 · 越亮越多 · 点图看单点
+  </div>
+  <div class="kline-head">
+    <div class="kline-title-wrap">
+      <div class="kline-title" id="klineTitle">K 线图</div>
+    </div>
+    <div class="seg small" id="klineSeg">
+      <button class="seg-btn active" data-iv="15m">15m</button>
+      <button class="seg-btn" data-iv="1h">1h</button>
+      <button class="seg-btn" data-iv="4h">4h</button>
+      <button class="seg-btn" data-iv="1d">1d</button>
+    </div>
+  </div>
+  <div class="chart-box" id="chartBox"><div class="chart-loading">加载 K 线…</div></div>
+  <div class="flow-panel" id="flowPanel"></div>
+  <div class="detail-grid" id="detailGrid"></div>
+  <div class="drawer-foot">数据来源：Binance 公开行情 · 仅供研究参考</div>
+</aside>
+
+<!-- 付费解锁弹窗 -->
+<div class="pay-mask" id="payMask"></div>
+<div class="pay-modal" id="payModal" role="dialog" aria-modal="true">
+  <h2 class="pay-title" data-i18n="pay_title">免费试用已结束</h2>
+  <p class="pay-sub" data-i18n="pay_sub">免费试用 1 小时已到期。请向下方 Solana 地址支付 <b id="payAmount">100</b> USDT，链上确认后自动解锁全部功能。</p>
+
+  <div class="pay-method-tabs" id="payMethodTabs">
+    <button class="pm-tab active" data-pm="wallet" data-i18n="pay_m_trust">🟣 Trust 支付</button>
+    <button class="pm-tab" data-pm="phantom" data-i18n="pay_m_phantom">🟣 Phantom 支付</button>
+    <button class="pm-tab" data-pm="binance" data-i18n="pay_m_binance">🟡 币安支付</button>
+    <button class="pm-tab" data-pm="okx" data-i18n="pay_m_okx">🔵 欧易支付</button>
+  </div>
+
+  <div class="pm-panel" id="pmPanel">
+    <details class="pay-help" id="payHelp">
+      <summary data-i18n="支付说明">支付说明</summary>
+      <div class="pay-network-note" data-i18n="pay_network_note">支付需要能访问 Solana 网络。如无法打开钱包或付款失败，请检查网络连接 / VPN 后重试。</div>
+      <div class="pm-steps" id="pmSteps" data-i18n="pm_step_trust">打开 Trust，使用 Solana Pay 支付链接向下方地址转入 100 USDT；若手机未自动唤起，可复制地址在 Trust 内手动转账。</div>
+      <div class="pay-note" data-i18n="pay_note">链上核验：仅认本设备首次访问之后、向该地址净转入 ≥ 100 USDT 的交易；每笔交易仅可解锁一个设备。</div>
+    </details>
+    <div class="pay-card">
+      <div class="pay-row">
+        <span class="pay-label" data-i18n="pay_network">支付网络</span>
+        <span class="pay-val"><span class="sol-dot"></span> Solana（SOL）</span>
+      </div>
+      <div class="pay-row">
+        <span class="pay-label" data-i18n="pay_amount">应付金额</span>
+        <span class="pay-val pay-amount"><b id="payAmount2">100</b> USDT</span>
+      </div>
+      <div class="pay-row pay-addr-row">
+        <span class="pay-label" data-i18n="pay_address">收款地址</span>
+        <div class="pay-addr-box">
+          <code id="payAddress">--</code>
+          <button class="pay-copy" id="payCopyBtn" data-i18n="pay_copy">复制</button>
+        </div>
+      </div>
+    </div>
+    <div class="pay-actions">
+      <button class="pay-btn-primary" id="payOpenWallet" data-i18n="pay_open_trust">使用 Trust 支付 ↗</button>
+      <button class="pay-btn-ghost" id="payCopyLink" data-i18n="pay_copy_link">复制支付链接</button>
+    </div>
+  </div>
+
+  <div class="pay-verify">
+    <button class="pay-btn-verify" id="payVerifyBtn" data-i18n="pay_verify">我已支付，立即核验</button>
+    <div class="pay-status" id="payStatus" data-i18n="pay_status_init">支付完成后点击核验；系统每 10 秒自动检查一次。</div>
+    <div class="pay-progress"><div class="pay-progress-fill" id="payProgress"></div></div>
+  </div>
+</div>
+
+<!-- 顶部横幅提醒：iOS 通知样式，非模态，不遮挡下方操作 -->
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+<script src="/static/i18n.js?v=20261210c5"></script>
+<script src="/static/app.js?v=20261210e3"></script>
+</body>
+</html>
